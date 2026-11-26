@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { I18nKey } from '@/i18n';
 import { LANGS, type LangId } from '@/i18n';
 import type { BackgroundId, FontId, FontScale, Settings } from '@/hooks/useSettings';
@@ -164,39 +164,30 @@ export default function SettingsPage({
     });
   };
 
-  const handleImport = async () => {
+  /**
+   * 从单个 .json 备份导入（桌面 / 网页通用）。
+   * 桌面版会顺带写进数据目录，保证下次启动回灌的内容和这里一致。
+   * 「从旧版浏览器里救出来的数据」也走这条路。
+   */
+  const handleImportJson = async () => {
     setNote(null);
-    const bridge = getBridge();
-
-    // 桌面版：从备份文件夹整体导入
-    if (bridge) {
-      setTransfer('import');
-      try {
-        const result = await bridge.importData();
-        if (!result) return; // 用户取消
-        setNote({
-          kind: 'ok',
-          text: `已导入 ${result.travels} 条足迹、${result.media} 个媒体文件，正在重新加载…`,
-        });
-        // 清掉浏览器缓存，让下次启动从磁盘回灌导入的数据
-        localStorage.removeItem(TRAVELS_STORAGE_KEY);
-        window.setTimeout(() => window.location.reload(), 900);
-      } catch (err) {
-        setNote({ kind: 'err', text: `导入失败：${(err as Error).message}` });
-      } finally {
-        setTransfer(null);
-      }
-      return;
-    }
-
-    // 网页版：选一个 .json 文件导入
     const picked = await pickJsonFile();
     if (!picked) return;
     try {
       const payload = parseBackup(picked.text);
-      localStorage.setItem(TRAVELS_STORAGE_KEY, JSON.stringify(payload.travels));
-      if (payload.settings) {
-        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(payload.settings));
+      const bridge = getBridge();
+      if (bridge) {
+        setTransfer('import');
+        await bridge.write({
+          travels: payload.travels,
+          ...(payload.settings ? { settings: payload.settings } : {}),
+        });
+        localStorage.removeItem(TRAVELS_STORAGE_KEY);
+      } else {
+        localStorage.setItem(TRAVELS_STORAGE_KEY, JSON.stringify(payload.travels));
+        if (payload.settings) {
+          localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(payload.settings));
+        }
       }
       setNote({
         kind: 'ok',
@@ -205,6 +196,31 @@ export default function SettingsPage({
       window.setTimeout(() => window.location.reload(), 900);
     } catch (err) {
       setNote({ kind: 'err', text: (err as Error).message });
+    } finally {
+      setTransfer(null);
+    }
+  };
+
+  /** 桌面版专用：从整个备份文件夹导入（连照片原文件一起） */
+  const handleImportFolder = async () => {
+    setNote(null);
+    const bridge = getBridge();
+    if (!bridge) return;
+    setTransfer('import');
+    try {
+      const result = await bridge.importData();
+      if (!result) return; // 用户取消
+      setNote({
+        kind: 'ok',
+        text: `已导入 ${result.travels} 条足迹、${result.media} 个媒体文件，正在重新加载…`,
+      });
+      // 清掉浏览器缓存，让下次启动从磁盘回灌导入的数据
+      localStorage.removeItem(TRAVELS_STORAGE_KEY);
+      window.setTimeout(() => window.location.reload(), 900);
+    } catch (err) {
+      setNote({ kind: 'err', text: `导入失败：${(err as Error).message}` });
+    } finally {
+      setTransfer(null);
     }
   };
 
@@ -480,13 +496,24 @@ export default function SettingsPage({
               {transfer === 'export' ? '导出中…' : desktop ? '导出到文件夹' : '导出备份 (.json)'}
             </button>
 
+            {desktop && (
+              <button
+                onClick={() => void handleImportFolder()}
+                disabled={transfer !== null}
+                className="inline-flex items-center gap-2 px-4 py-2.5 border border-line text-xs uppercase tracking-[0.14em] text-ink-soft hover:border-gold hover:text-gold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <UploadCloud className="w-3.5 h-3.5" strokeWidth={1.6} />
+                {transfer === 'import' ? '导入中…' : '从文件夹导入'}
+              </button>
+            )}
+
             <button
-              onClick={() => void handleImport()}
+              onClick={() => void handleImportJson()}
               disabled={transfer !== null}
               className="inline-flex items-center gap-2 px-4 py-2.5 border border-line text-xs uppercase tracking-[0.14em] text-ink-soft hover:border-gold hover:text-gold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <UploadCloud className="w-3.5 h-3.5" strokeWidth={1.6} />
-              {transfer === 'import' ? '导入中…' : '导入备份'}
+              {desktop ? '从 .json 导入' : '导入备份 (.json)'}
             </button>
 
             {desktop && (

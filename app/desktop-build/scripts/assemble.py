@@ -51,7 +51,7 @@ def assemble():
 
     app_dir = os.path.join(res, "app")
     os.makedirs(app_dir, exist_ok=True)
-    for item in ("main.js", "preload.js"):
+    for item in ("main.js", "preload.js", "data-store.js"):
         shutil.copy2(os.path.join(HERE, item), os.path.join(app_dir, item))
     shutil.copy2(os.path.join(HERE, "icon.ico"), os.path.join(app_dir, "icon.ico"))
 

@@ -1,0 +1,7 @@
+{
+  "name": "travel-footprints-desktop",
+  "version": "1.0.0",
+  "description": "旅行足迹 · 走遍世界去发现自己",
+  "main": "main.js",
+  "private": true
+}
