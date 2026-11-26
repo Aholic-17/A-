@@ -1,0 +1,60 @@
+{
+  "name": "travel-footprints-desktop",
+  "version": "1.0.0",
+  "description": "旅行足迹 · 走遍世界去发现自己",
+  "main": "main.js",
+  "private": true,
+  "author": "Footprint",
+  "license": "MIT",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "start": "npm run sync && electron .",
+    "dist": "node scripts/sync.mjs && node node_modules/electron-builder/out/cli/cli.js --win --x64",
+    "portable": "node scripts/sync.mjs && node node_modules/electron-builder/out/cli/cli.js --win --x64 --config.win.target=portable"
+  },
+  "devDependencies": {
+    "electron": "^39.2.6",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.footprint.travel",
+    "productName": "旅行足迹",
+    "copyright": "Copyright © 2026 Footprint",
+    "directories": {
+      "output": "release",
+      "buildResources": "."
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app-dist/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "icon.ico",
+      "artifactName": "${productName}-${version}-安装版.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "旅行足迹",
+      "installerLanguages": ["zh_CN"],
+      "language": "2052",
+      "deleteAppDataOnUninstall": false,
+      "displayLanguageSelector": false
+    },
+    "compression": "maximum",
+    "asar": true,
+    "npmRebuild": false,
+    "electronDist": "node_modules/electron/dist"
+  }
+}

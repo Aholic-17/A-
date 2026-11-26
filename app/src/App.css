@@ -1,0 +1,30 @@
+/* 应用级样式：全局 CSS 变量、主题、组件类已统一放在 src/index.css
+   这里只保留与 App 外壳相关的少量补充样式 */
+
+#root {
+  height: 100%;
+}
+
+/* Leaflet 弹窗：与整体视觉统一 */
+.leaflet-popup-content-wrapper {
+  border-radius: 0;
+  border: 1px solid hsl(var(--line));
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.18);
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+  line-height: 1.6;
+}
+.leaflet-popup-tip {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--line));
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: hsl(var(--ink-mute));
+  padding: 6px 6px 0 0;
+}
+.leaflet-container a.leaflet-popup-close-button:hover {
+  color: hsl(var(--gold));
+}

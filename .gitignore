@@ -1,0 +1,30 @@
+# ── 依赖 ──
+node_modules/
+
+# ── 构建产物（可重新生成）──
+dist/
+desktop-build/app-dist/
+
+# ── 打包运行时与安装包（体积大，可重新生成）──
+desktop-build/runtime/
+desktop-build/release/
+*.exe
+*.rar
+*.7z
+
+# ── 用户数据 / 备份（绝不能进仓库）──
+*.zip
+backup/
+exports/
+
+# ── 日志与临时 ──
+debug.log
+*.log
+launch.log
+
+# ── 编辑器 / 系统 ──
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

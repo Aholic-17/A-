@@ -1,0 +1,521 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Noto+Serif+SC:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* 现代简约 · 黑金主题 + 莫兰迪灰背景（加深版） */
+    --background: 45 10% 85%;        /* #dad8d2 莫兰迪暖灰 */
+    --foreground: 30 6% 12%;         /* #201e1b 暖炭 */
+    --card: 45 14% 93%;              /* #ecebe6 */
+    --card-foreground: 30 6% 12%;
+    --popover: 45 14% 93%;
+    --popover-foreground: 30 6% 12%;
+    --primary: 32 38% 53%;           /* #b8935a 黑金 */
+    --primary-foreground: 45 14% 96%;
+    --secondary: 45 8% 87%;          /* #dedcd6 */
+    --secondary-foreground: 30 6% 12%;
+    --muted: 45 8% 87%;
+    --muted-foreground: 40 5% 40%;   /* #6b6862 暖次文字 */
+    --accent: 32 38% 53%;
+    --accent-foreground: 45 14% 96%;
+    --destructive: 0 62% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 45 8% 79%;             /* #c8c6bf */
+    --input: 45 8% 79%;
+    --ring: 32 38% 53%;
+    --radius: 0.5rem;
+
+    /* 现代色扩展 */
+    --ink: 30 6% 12%;                /* #201e1b 暖炭 */
+    --ink-soft: 35 6% 28%;           /* #4a4642 */
+    --ink-mute: 40 5% 40%;           /* #6b6862 */
+    --gold: 32 38% 53%;              /* #b8935a 黑金 */
+    --gold-deep: 32 45% 42%;         /* #8d6e3f 深金 */
+    --gold-soft: 40 22% 90%;         /* #e9e2d4 浅金 */
+    --line: 45 8% 79%;               /* #c8c6bf */
+    --surface: 45 12% 90%;           /* #e4e2dd */
+
+    /* 字体 / 字号（由设置面板驱动） */
+    --app-font: 'Inter', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --app-font-display: 'Playfair Display', Georgia, serif;
+  }
+
+  /* ══════════ 背景主题 ══════════ */
+
+  html[data-bg='morandi'] {
+    --background: 45 10% 85%;
+    --foreground: 30 6% 12%;
+    --card: 45 14% 93%;
+    --card-foreground: 30 6% 12%;
+    --secondary: 45 8% 87%;
+    --muted: 45 8% 87%;
+    --muted-foreground: 40 5% 40%;
+    --border: 45 8% 79%;
+    --input: 45 8% 79%;
+    --ink: 30 6% 12%;
+    --ink-soft: 35 6% 28%;
+    --ink-mute: 40 5% 40%;
+    --line: 45 8% 79%;
+    --surface: 45 12% 90%;
+  }
+
+  html[data-bg='paper'] {
+    --background: 44 30% 94%;        /* #f6f2e7 米白纸 */
+    --foreground: 30 8% 14%;
+    --card: 40 40% 98%;
+    --card-foreground: 30 8% 14%;
+    --secondary: 44 26% 91%;
+    --muted: 44 26% 91%;
+    --muted-foreground: 35 7% 42%;
+    --border: 40 16% 83%;
+    --input: 40 16% 83%;
+    --ink: 30 8% 14%;
+    --ink-soft: 32 7% 30%;
+    --ink-mute: 35 7% 44%;
+    --line: 40 16% 83%;
+    --surface: 44 28% 96%;
+    --gold: 32 42% 48%;
+    --gold-deep: 32 48% 38%;
+    --gold-soft: 40 34% 92%;
+  }
+
+  html[data-bg='ink'] {
+    --background: 40 8% 11%;         /* #1e1c19 墨黑 */
+    --foreground: 40 10% 88%;
+    --card: 40 7% 17%;
+    --card-foreground: 40 10% 88%;
+    --secondary: 40 6% 22%;
+    --muted: 40 6% 22%;
+    --muted-foreground: 40 6% 60%;
+    --border: 40 6% 28%;
+    --input: 40 6% 28%;
+    --ink: 40 10% 90%;
+    --ink-soft: 40 8% 76%;
+    --ink-mute: 40 6% 60%;
+    --line: 40 6% 28%;
+    --surface: 40 7% 15%;
+    --gold: 35 55% 62%;
+    --gold-deep: 35 58% 50%;
+    --gold-soft: 40 10% 24%;
+  }
+
+  html[data-bg='dawn'] {
+    --background: 205 16% 86%;       /* #d9dfe4 晨雾 */
+    --foreground: 210 14% 14%;
+    --card: 205 22% 94%;
+    --card-foreground: 210 14% 14%;
+    --secondary: 205 14% 88%;
+    --muted: 205 14% 88%;
+    --muted-foreground: 210 9% 40%;
+    --border: 205 12% 78%;
+    --input: 205 12% 78%;
+    --ink: 210 14% 14%;
+    --ink-soft: 210 11% 30%;
+    --ink-mute: 210 9% 42%;
+    --line: 205 12% 78%;
+    --surface: 205 18% 91%;
+    --gold: 30 45% 50%;
+    --gold-deep: 30 50% 40%;
+    --gold-soft: 205 24% 92%;
+  }
+
+  html[data-bg='forest'] {
+    --background: 100 12% 84%;       /* #d5dbcf 苔绿 */
+    --foreground: 120 10% 13%;
+    --card: 100 16% 93%;
+    --card-foreground: 120 10% 13%;
+    --secondary: 100 10% 87%;
+    --muted: 100 10% 87%;
+    --muted-foreground: 110 7% 38%;
+    --border: 100 9% 76%;
+    --input: 100 9% 76%;
+    --ink: 120 10% 13%;
+    --ink-soft: 115 8% 28%;
+    --ink-mute: 110 7% 40%;
+    --line: 100 9% 76%;
+    --surface: 100 13% 90%;
+    --gold: 32 42% 48%;
+    --gold-deep: 32 48% 38%;
+    --gold-soft: 100 18% 92%;
+  }
+
+  /* ══════════ 国家地理 / 自定义壁纸：白底 + 黑字 + 品牌黄 ══════════ */
+  html[data-bg='natgeo'],
+  html[data-bg='custom'] {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 8%;
+    --secondary: 0 0% 96%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 42%;
+    --border: 0 0% 88%;
+    --input: 0 0% 88%;
+    --ink: 0 0% 7%;
+    --ink-soft: 0 0% 24%;
+    --ink-mute: 0 0% 45%;
+    --line: 0 0% 88%;
+    --surface: 0 0% 97%;
+    --gold: 43 100% 30%;             /* #997a00，保证白底上的可读性 */
+    --gold-deep: 43 100% 24%;
+    --gold-soft: 48 100% 91%;
+  }
+
+  /* 壁纸：铺在 body 上，随主题切换 */
+  html[data-bg='natgeo'] body,
+  html[data-bg='custom'] body {
+    background-color: #fff;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-size: cover;
+  }
+
+  html[data-bg='natgeo'] body {
+    /* 标志当作品牌水印放右下角：不压标题，但一眼看出主题 */
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.52)),
+      url('/wallpaper-natgeo.jpg');
+    background-size: cover, min(420px, 32vw) auto;
+    background-position: center, right 3.2vw bottom 13vh;
+  }
+
+  html[data-bg='custom'] body {
+    background-image:
+      linear-gradient(hsl(var(--background) / 0.5), hsl(var(--background) / 0.5)),
+      var(--wallpaper-custom, none);
+  }
+
+  /* 有壁纸时外壳透明，让壁纸透出来；卡片做半透明磨砂 */
+  html[data-bg='natgeo'] .app-shell,
+  html[data-bg='custom'] .app-shell {
+    background-color: transparent;
+  }
+
+  html[data-bg='natgeo'] .bg-card,
+  html[data-bg='custom'] .bg-card {
+    background-color: hsl(var(--card) / 0.88);
+    backdrop-filter: blur(8px);
+  }
+
+  html[data-bg='natgeo'] .bg-surface,
+  html[data-bg='custom'] .bg-surface {
+    background-color: hsl(var(--surface) / 0.75);
+    backdrop-filter: blur(8px);
+  }
+
+  /* 侧边栏压在照片壁纸上要够实，否则导航字会糊 */
+  html[data-bg='natgeo'] aside,
+  html[data-bg='custom'] aside {
+    background-color: hsl(var(--card) / 0.92);
+    backdrop-filter: blur(16px);
+  }
+
+  /* 国家地理主题：实心按钮用品牌黄 #ffcc00 + 黑字 */
+  html[data-bg='natgeo'] .btn-primary,
+  html[data-bg='natgeo'] .btn-gold {
+    background-color: #ffcc00;
+    color: #121210;
+  }
+
+  html[data-bg='natgeo'] .btn-primary:hover,
+  html[data-bg='natgeo'] .btn-gold:hover {
+    background-color: #e9bb00;
+    color: #121210;
+  }
+
+  html[data-bg='natgeo'] .install-cta {
+    background-color: #ffcc00 !important;
+    color: #121210 !important;
+  }
+
+  /* 深色主题下，把硬编码的白底/实心按钮改写成主题色 */
+  html[data-bg='ink'] .bg-white {
+    background-color: hsl(var(--card)) !important;
+  }
+  html[data-bg='ink'] .bg-ink:not(.keep-ink) {
+    background-color: hsl(var(--gold)) !important;
+  }
+  html[data-bg='ink'] .text-white {
+    color: hsl(40 30% 10%) !important;
+  }
+  html[data-bg='ink'] ::selection {
+    background: hsl(35 55% 62% / 0.35);
+    color: hsl(40 10% 92%);
+  }
+
+  /* ══════════ 字体主题 ══════════ */
+
+  html[data-font='sans'] {
+    --app-font: 'Inter', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --app-font-display: 'Playfair Display', Georgia, serif;
+  }
+  html[data-font='serif'] {
+    --app-font: 'Noto Serif SC', 'Songti SC', Georgia, 'Times New Roman', serif;
+    --app-font-display: 'Playfair Display', 'Noto Serif SC', Georgia, serif;
+  }
+  html[data-font='rounded'] {
+    --app-font: 'Quicksand', 'Hiragino Maru Gothic ProN', 'PingFang SC', ui-rounded, sans-serif;
+    --app-font-display: 'Quicksand', 'PingFang SC', sans-serif;
+  }
+  html[data-font='mono'] {
+    --app-font: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+    --app-font-display: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html[data-scale='sm'] { font-size: 14px; }
+  html[data-scale='md'] { font-size: 16px; }
+  html[data-scale='lg'] { font-size: 18px; }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--app-font);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--app-font);
+    @apply font-semibold tracking-tight;
+    letter-spacing: -0.02em;
+  }
+}
+
+@layer components {
+  /* 应用外壳（有壁纸时由主题覆盖成透明） */
+  .app-shell {
+    background-color: hsl(var(--background));
+  }
+
+  /* 数字大字 - 衬线 */
+  .font-display {
+    font-family: var(--app-font-display);
+  }
+
+  /* 容器 */
+  .container-narrow {
+    @apply max-w-5xl mx-auto px-6 md:px-8;
+  }
+
+  .container-wide {
+    @apply max-w-7xl mx-auto px-6 md:px-8;
+  }
+
+  /* 极简分割线 */
+  .hairline {
+    /* 不写 w-full：调用处常带 mx-*，100% 宽再叠左右外边距会横向溢出 */
+    @apply h-px bg-line;
+  }
+
+  /* 章节编号 - 衬线大字 */
+  .section-number {
+    font-family: var(--app-font-display);
+    font-style: italic;
+    @apply text-gold text-7xl md:text-8xl font-light leading-none;
+  }
+
+  /* 输入框 */
+  .field {
+    @apply w-full px-4 py-3 bg-surface border border-line text-ink placeholder:text-ink-mute
+           focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30
+           transition-colors duration-150 rounded-none text-sm;
+  }
+
+  .field-label {
+    @apply block text-xs uppercase tracking-[0.15em] text-ink-mute mb-2 font-medium;
+  }
+
+  /* 按钮 */
+  .btn-primary {
+    @apply px-6 py-3 bg-ink text-white text-sm uppercase tracking-[0.15em] font-medium
+           hover:bg-gold transition-colors duration-200 rounded-none inline-flex items-center gap-2;
+  }
+
+  .btn-ghost {
+    @apply px-6 py-3 border border-ink text-ink text-sm uppercase tracking-[0.15em] font-medium
+           hover:bg-ink hover:text-white transition-colors duration-200 rounded-none inline-flex items-center gap-2;
+  }
+
+  .btn-gold {
+    @apply px-6 py-3 bg-gold text-white text-sm uppercase tracking-[0.15em] font-medium
+           hover:bg-gold-deep transition-colors duration-200 rounded-none inline-flex items-center gap-2;
+  }
+
+  /* 卡片 */
+  .card-minimal {
+    @apply bg-card border border-line p-6 md:p-8 transition-all duration-200 hover:border-gold/50;
+  }
+
+  /* 标签 chip */
+  .chip {
+    @apply inline-flex items-center px-3 py-1 border border-line text-xs text-ink-soft
+           hover:border-gold hover:text-gold transition-colors rounded-none;
+  }
+
+  /* 侧边栏导航项 */
+  .nav-item {
+    @apply relative flex items-center gap-3 px-3 py-3 text-sm text-ink-soft
+           hover:text-ink transition-colors duration-150;
+  }
+  .nav-item-active {
+    @apply text-ink font-medium;
+  }
+
+  .mobile-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+@layer utilities {
+  /* 数字大字效果 */
+  .text-display {
+    font-family: var(--app-font-display);
+    font-style: italic;
+    font-weight: 500;
+  }
+
+  /* 渐入动画 */
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .fade-up {
+    animation: fade-up 0.6s ease-out backwards;
+  }
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .fade-in {
+    animation: fade-in 0.35s ease-out backwards;
+  }
+
+  /* 缓慢缩放 - 用于地图 */
+  @keyframes zoom-in {
+    from { transform: scale(0.95); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .zoom-in {
+    animation: zoom-in 0.8s ease-out backwards;
+  }
+
+  /* 足迹脉冲 */
+  @keyframes pulse-ring {
+    0% { transform: scale(0.6); opacity: 0.75; }
+    70% { transform: scale(2.2); opacity: 0; }
+    100% { transform: scale(2.2); opacity: 0; }
+  }
+
+  .pulse-ring {
+    animation: pulse-ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  }
+
+  /* 滚动条 */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--line));
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--gold));
+  }
+
+  /* 选中 */
+  ::selection {
+    background: hsl(var(--gold) / 0.25);
+    color: hsl(var(--foreground));
+  }
+}
+
+/* ══════════ Leaflet 微调：融入整体视觉 ══════════ */
+.leaflet-container {
+  background: hsl(var(--surface));
+  font-family: var(--app-font);
+  outline: none;
+}
+.leaflet-control-attribution {
+  font-size: 10px;
+  background: hsl(var(--card) / 0.85) !important;
+  color: hsl(var(--ink-mute)) !important;
+}
+.leaflet-control-attribution a {
+  color: hsl(var(--gold)) !important;
+}
+.leaflet-bar {
+  border: 1px solid hsl(var(--line)) !important;
+  box-shadow: none !important;
+}
+.leaflet-bar a {
+  background: hsl(var(--card)) !important;
+  color: hsl(var(--ink)) !important;
+  border-bottom-color: hsl(var(--line)) !important;
+}
+.leaflet-bar a:hover {
+  background: hsl(var(--gold-soft)) !important;
+}
+html[data-bg='ink'] .leaflet-tile-pane {
+  filter: brightness(0.82) contrast(1.02) saturate(0.9);
+}
+
+/* ══════════ 手机端布局修正（不放进 layer，保证能覆盖 utilities） ══════════ */
+/* 底部导航高 4.5rem，主内容要给按钮留出可点区域，否则最后一段永远被遮住 */
+@media (max-width: 767px) {
+  .app-main {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)) !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* 安装按钮抬到 tab 栏之上，避免压住「设置」等 tab */
+  .install-fab {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* iOS 上 background-attachment: fixed 会导致滚动/点击异常，改由伪元素承载 */
+  html[data-bg='natgeo'] body,
+  html[data-bg='custom'] body {
+    background-attachment: scroll !important;
+  }
+}
+
+/* 触摸设备：去掉 300ms 点击延迟与双击缩放误判 */
+@media (hover: none) and (pointer: coarse) {
+  html {
+    touch-action: manipulation;
+  }
+  button,
+  [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
