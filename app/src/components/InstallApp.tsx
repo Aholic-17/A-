@@ -23,6 +23,15 @@ function isIOS(): boolean {
   return /iPad|iPhone|iPod/.test(ua) || (ua.includes('Macintosh') && 'ontouchend' in document);
 }
 
+/**
+ * 鸿蒙（HarmonyOS 5.0 起是纯血 NEXT，不兼容安卓 APK）只能靠浏览器「添加到桌面」。
+ * 它的浏览器同样不触发 beforeinstallprompt，所以要像 iOS 一样给手动引导。
+ */
+function isHarmony(): boolean {
+  if (typeof window === 'undefined') return false;
+  return /HarmonyOS|OpenHarmony|ArkWeb/i.test(window.navigator.userAgent);
+}
+
 /** 桌面版（Electron）已经是独立 App，不需要再提示安装 */
 function isDesktop(): boolean {
   if (typeof window === 'undefined') return false;
@@ -32,13 +41,15 @@ function isDesktop(): boolean {
 export default function InstallApp() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
-  const [showIOSGuide, setShowIOSGuide] = useState(false);
-  const [isIOSDevice, setIsIOSDevice] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+  /** 需要手动引导的浏览器：iOS 与鸿蒙都不触发 beforeinstallprompt */
+  const [manualHint, setManualHint] = useState<'ios' | 'harmony' | null>(null);
 
   useEffect(() => {
     // 桌面客户端里直接不出现这个按钮
     if (isDesktop()) return;
-    setIsIOSDevice(isIOS());
+    if (isIOS()) setManualHint('ios');
+    else if (isHarmony()) setManualHint('harmony');
     if (isStandalone()) return;
 
     const handlePrompt = (e: Event) => {
@@ -52,8 +63,8 @@ export default function InstallApp() {
     const handleInstalled = () => setVisible(false);
     window.addEventListener('appinstalled', handleInstalled);
 
-    // iOS Safari 不触发 beforeinstallprompt，用手动引导代替
-    if (isIOS() && !isStandalone()) setVisible(true);
+    // iOS Safari / 鸿蒙浏览器都不触发 beforeinstallprompt，用手动引导代替
+    if ((isIOS() || isHarmony()) && !isStandalone()) setVisible(true);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handlePrompt);
@@ -70,25 +81,38 @@ export default function InstallApp() {
       setDeferred(null);
       setVisible(false);
     } else {
-      setShowIOSGuide((v) => !v);
+      setShowGuide((v) => !v);
     }
   };
 
   return (
     <div className="install-fab fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
-      {showIOSGuide && (
+      {showGuide && manualHint && (
         <div className="w-64 bg-white border border-line shadow-lift p-4 text-sm text-ink-soft fade-in">
           <div className="flex items-start justify-between mb-2">
             <span className="text-xs uppercase tracking-[0.2em] text-ink-mute">添加到主屏幕</span>
-            <button onClick={() => setShowIOSGuide(false)} aria-label="Close">
+            <button onClick={() => setShowGuide(false)} aria-label="Close">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
           <ol className="list-decimal pl-4 space-y-1 leading-relaxed">
-            <li>点击底部/顶部工具栏的「分享」按钮</li>
-            <li>向下滑动，选择「添加到主屏幕」</li>
-            <li>确认后即可像 App 一样打开</li>
+            {manualHint === 'ios' ? (
+              <>
+                <li>点击底部/顶部工具栏的「分享」按钮</li>
+                <li>向下滑动，选择「添加到主屏幕」</li>
+                <li>确认后即可像 App 一样打开</li>
+              </>
+            ) : (
+              <>
+                <li>点浏览器「≡」菜单</li>
+                <li>选「添加到桌面」</li>
+                <li>桌面上就会出现这个 App 的图标</li>
+              </>
+            )}
           </ol>
+          <p className="mt-2 text-[11px] text-ink-mute leading-relaxed">
+            装好后可以断网打开——足迹存在本机，不联网也能记。
+          </p>
         </div>
       )}
       <button
@@ -96,7 +120,7 @@ export default function InstallApp() {
         className="install-cta inline-flex items-center gap-2 px-4 py-2.5 bg-ink text-white text-xs uppercase tracking-[0.15em] shadow-lift hover:bg-gold-deep transition-colors"
       >
         <Download className="w-3.5 h-3.5" />
-        {isIOSDevice && !deferred ? '安装 App' : '安装到桌面'}
+        {manualHint && !deferred ? '安装 App' : '安装到桌面'}
       </button>
     </div>
   );
