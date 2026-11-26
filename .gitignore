@@ -4,6 +4,7 @@ node_modules/
 # ── 构建产物（可重新生成）──
 dist/
 desktop-build/app-dist/
+.tsbuildinfo/
 
 # ── 打包运行时与安装包（体积大，可重新生成）──
 desktop-build/runtime/

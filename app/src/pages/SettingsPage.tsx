@@ -1,9 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import type { I18nKey } from '@/i18n';
 import { LANGS, type LangId } from '@/i18n';
 import type { BackgroundId, FontId, FontScale, Settings } from '@/hooks/useSettings';
-import { setCustomWallpaper, clearCustomWallpaper } from '@/hooks/useSettings';
+import { setCustomWallpaper, clearCustomWallpaper, SETTINGS_STORAGE_KEY } from '@/hooks/useSettings';
 import { loadWallpaperUrl } from '@/lib/mediaStore';
+import type { TravelEntry } from '@/types/travel';
+import { TRAVELS_STORAGE_KEY } from '@/hooks/useTravels';
+import { getBridge, isDesktopRuntime, type DesktopDataState } from '@/lib/desktopBridge';
+import {
+  buildBackup,
+  backupFileName,
+  downloadJson,
+  parseBackup,
+  pickJsonFile,
+  formatBytes,
+} from '@/lib/backup';
 import {
   Type,
   Palette,
@@ -14,6 +25,10 @@ import {
   Check,
   ImagePlus,
   Upload,
+  FolderOpen,
+  Download,
+  UploadCloud,
+  HardDrive,
 } from 'lucide-react';
 
 interface Props {
@@ -22,6 +37,7 @@ interface Props {
   t: (k: I18nKey, vars?: Record<string, string | number>) => string;
   onClearAll: () => void;
   entryCount: number;
+  travels: TravelEntry[];
 }
 
 const BACKGROUNDS: {
@@ -76,8 +92,128 @@ function Section({
   );
 }
 
-export default function SettingsPage({ settings, update, t, onClearAll, entryCount }: Props) {
+export default function SettingsPage({
+  settings,
+  update,
+  t,
+  onClearAll,
+  entryCount,
+  travels,
+}: Props) {
   const [confirming, setConfirming] = useState(false);
+
+  /* ── 备份与迁移 ── */
+  const desktop = isDesktopRuntime();
+  const [dataState, setDataState] = useState<DesktopDataState | null>(null);
+  const [transfer, setTransfer] = useState<'export' | 'import' | null>(null);
+  const [note, setNote] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  // 桌面版：读一次数据目录概况（条数 / 媒体 / 备份份数）
+  useEffect(() => {
+    const bridge = getBridge();
+    if (!bridge) return;
+    let alive = true;
+    bridge
+      .state()
+      .then((s) => {
+        if (alive) setDataState(s);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [entryCount, transfer]);
+
+  const refreshDataState = async () => {
+    const bridge = getBridge();
+    if (!bridge) return;
+    try {
+      setDataState(await bridge.state());
+    } catch {
+      /* 忽略 */
+    }
+  };
+
+  const handleExport = async () => {
+    setNote(null);
+    const bridge = getBridge();
+
+    // 桌面版：整个数据目录（含照片原文件）导出到用户选的文件夹
+    if (bridge) {
+      setTransfer('export');
+      try {
+        const dir = await bridge.exportData();
+        if (dir) setNote({ kind: 'ok', text: `已导出到：${dir}` });
+        await refreshDataState();
+      } catch (err) {
+        setNote({ kind: 'err', text: `导出失败：${(err as Error).message}` });
+      } finally {
+        setTransfer(null);
+      }
+      return;
+    }
+
+    // 网页版：只能导出文字（照片在浏览器 IndexedDB 里，取不出来）
+    downloadJson(
+      backupFileName(),
+      buildBackup(travels, settings as unknown as Record<string, unknown>, 'web')
+    );
+    setNote({
+      kind: 'ok',
+      text: `已下载备份文件（${travels.length} 条足迹）。注意：网页版备份不含照片 / 视频。`,
+    });
+  };
+
+  const handleImport = async () => {
+    setNote(null);
+    const bridge = getBridge();
+
+    // 桌面版：从备份文件夹整体导入
+    if (bridge) {
+      setTransfer('import');
+      try {
+        const result = await bridge.importData();
+        if (!result) return; // 用户取消
+        setNote({
+          kind: 'ok',
+          text: `已导入 ${result.travels} 条足迹、${result.media} 个媒体文件，正在重新加载…`,
+        });
+        // 清掉浏览器缓存，让下次启动从磁盘回灌导入的数据
+        localStorage.removeItem(TRAVELS_STORAGE_KEY);
+        window.setTimeout(() => window.location.reload(), 900);
+      } catch (err) {
+        setNote({ kind: 'err', text: `导入失败：${(err as Error).message}` });
+      } finally {
+        setTransfer(null);
+      }
+      return;
+    }
+
+    // 网页版：选一个 .json 文件导入
+    const picked = await pickJsonFile();
+    if (!picked) return;
+    try {
+      const payload = parseBackup(picked.text);
+      localStorage.setItem(TRAVELS_STORAGE_KEY, JSON.stringify(payload.travels));
+      if (payload.settings) {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(payload.settings));
+      }
+      setNote({
+        kind: 'ok',
+        text: `已导入 ${payload.travels.length} 条足迹，正在重新加载…`,
+      });
+      window.setTimeout(() => window.location.reload(), 900);
+    } catch (err) {
+      setNote({ kind: 'err', text: (err as Error).message });
+    }
+  };
+
+  const handleOpenDir = async () => {
+    const bridge = getBridge();
+    if (!bridge) return;
+    const res = await bridge.openDataDir();
+    if (!res.ok) setNote({ kind: 'err', text: `打开数据目录失败：${res.error ?? '未知原因'}` });
+  };
 
   /* ── 自定义壁纸 ── */
   const [customUrl, setCustomUrl] = useState<string | null>(null);
@@ -307,6 +443,80 @@ export default function SettingsPage({ settings, update, t, onClearAll, entryCou
               );
             })}
           </div>
+        </Section>
+
+        {/* 备份与迁移 */}
+        <Section
+          icon={HardDrive}
+          title="备份与迁移"
+          desc={
+            desktop
+              ? '数据以普通文件存在本机，可随时导出带走'
+              : '网页版只能导出文字；要连照片一起备份，请用桌面版'
+          }
+        >
+          {desktop && dataState && (
+            <div className="mb-6 border border-line bg-surface/40 px-4 py-3 text-xs text-ink-soft space-y-1.5">
+              <div className="flex items-start gap-1.5 break-all text-ink-mute">
+                <FolderOpen className="w-3.5 h-3.5 mt-0.5 shrink-0" strokeWidth={1.6} />
+                <span>{dataState.dir}</span>
+              </div>
+              <div>
+                已保存 <strong className="text-ink">{dataState.travels}</strong> 条足迹 ·{' '}
+                <strong className="text-ink">{dataState.media}</strong> 个媒体（
+                {formatBytes(dataState.mediaBytes)}）· 每日快照{' '}
+                <strong className="text-ink">{dataState.backups.length}</strong> 份
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              onClick={() => void handleExport()}
+              disabled={transfer !== null}
+              className="inline-flex items-center gap-2 px-4 py-2.5 border border-line text-xs uppercase tracking-[0.14em] text-ink-soft hover:border-gold hover:text-gold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Download className="w-3.5 h-3.5" strokeWidth={1.6} />
+              {transfer === 'export' ? '导出中…' : desktop ? '导出到文件夹' : '导出备份 (.json)'}
+            </button>
+
+            <button
+              onClick={() => void handleImport()}
+              disabled={transfer !== null}
+              className="inline-flex items-center gap-2 px-4 py-2.5 border border-line text-xs uppercase tracking-[0.14em] text-ink-soft hover:border-gold hover:text-gold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <UploadCloud className="w-3.5 h-3.5" strokeWidth={1.6} />
+              {transfer === 'import' ? '导入中…' : '导入备份'}
+            </button>
+
+            {desktop && (
+              <button
+                onClick={() => void handleOpenDir()}
+                className="inline-flex items-center gap-2 px-4 py-2.5 border border-line text-xs uppercase tracking-[0.14em] text-ink-soft hover:border-gold hover:text-gold transition-colors"
+              >
+                <FolderOpen className="w-3.5 h-3.5" strokeWidth={1.6} />
+                打开数据目录
+              </button>
+            )}
+          </div>
+
+          {note && (
+            <p
+              className={`mt-4 text-xs leading-relaxed break-all ${
+                note.kind === 'ok' ? 'text-ink-soft' : 'text-red-600'
+              }`}
+            >
+              {note.text}
+            </p>
+          )}
+
+          <ul className="mt-5 text-[11px] text-ink-mute leading-relaxed space-y-1.5">
+            <li>· 桌面版导出的是整个文件夹：data.json ＋ media 里的照片原文件，复制到新电脑即可完整恢复。</li>
+            <li>
+              · 导入会<strong className="text-ink-soft">整体覆盖</strong>当前数据，不做合并；导入前建议先导出一份。
+            </li>
+            <li>· 每天首次保存时自动留一份快照，保留最近 7 天，误删了还能捞回来。</li>
+          </ul>
         </Section>
 
         {/* 数据 */}

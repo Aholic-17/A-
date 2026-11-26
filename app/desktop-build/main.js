@@ -7,10 +7,21 @@
  * 所以起一个只监听 127.0.0.1 的静态服务，让页面跑在正常的 http 源上，
  * localStorage / IndexedDB / fetch / Blob 全部和浏览器里一样工作。
  */
-const { app, BrowserWindow, Menu, shell, dialog } = require('electron')
+const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron')
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
+const dataStore = require('./data-store')
+
+/**
+ * 用户数据目录：%APPDATA%\Footprint
+ *
+ * 为什么不放在 app.getPath('userData'):
+ * 那个路径由 Electron 按 app 名/包名推导，改 productName 就会变；写死一个自己认得、
+ * 卸载脚本也认得的位置，才不会因为改名字把用户数据"搬丢"。
+ * 可用 FOOTPRINT_DATA_DIR 环境变量覆盖（调试用）。
+ */
+const DATA_ROOT = process.env.FOOTPRINT_DATA_DIR || path.join(app.getPath('appData'), 'Footprint')
 
 /* ── 调试日志：设置环境变量 FOOTPRINT_DEBUG=1 后会在 resources/app 下写 launch.log ── */
 const DEBUG = Boolean(process.env.FOOTPRINT_DEBUG)
@@ -111,6 +122,61 @@ function saveBounds(win) {
   } catch {
     /* 忽略 */
   }
+}
+
+/* ══════════════ 数据 IPC：把数据落到磁盘，而不是浏览器私有存储 ══════════════ */
+
+function registerIpc() {
+  // 全部数据目录都是同步文件 IO，量小（几千条足迹 + 照片原文件），不需要额外线程
+  ipcMain.handle('fp:state', () => dataStore.stats(DATA_ROOT))
+  ipcMain.handle('fp:read', () => dataStore.read(DATA_ROOT))
+  ipcMain.handle('fp:write', (_e, patch) => {
+    dataStore.writePatch(DATA_ROOT, patch && typeof patch === 'object' ? patch : {})
+    return true
+  })
+
+  ipcMain.handle('fp:media-put', (_e, id, mime, bytes) => {
+    if (!id) return false
+    dataStore.putMedia(DATA_ROOT, String(id), mime, bytes)
+    return true
+  })
+  ipcMain.handle('fp:media-get', (_e, id) => {
+    const hit = dataStore.getMedia(DATA_ROOT, String(id))
+    // Buffer 过 IPC 会变成 Uint8Array，渲染进程里再拼回 Blob
+    return hit ? { mime: hit.mime, bytes: hit.bytes } : null
+  })
+  ipcMain.handle('fp:media-delete', (_e, id) => dataStore.deleteMedia(DATA_ROOT, String(id)))
+  ipcMain.handle('fp:media-ids', () => dataStore.listMediaIds(DATA_ROOT))
+
+  ipcMain.handle('fp:open-dir', async () => {
+    fs.mkdirSync(DATA_ROOT, { recursive: true })
+    const err = await shell.openPath(DATA_ROOT)
+    return err ? { ok: false, error: err } : { ok: true, dir: DATA_ROOT }
+  })
+
+  ipcMain.handle('fp:export', async () => {
+    const picked = await dialog.showOpenDialog({
+      title: '选择导出位置',
+      buttonLabel: '导出到这里',
+      properties: ['openDirectory', 'createDirectory'],
+    })
+    if (picked.canceled || !picked.filePaths[0]) return null
+    return dataStore.exportTo(DATA_ROOT, picked.filePaths[0])
+  })
+
+  ipcMain.handle('fp:import', async () => {
+    const picked = await dialog.showOpenDialog({
+      title: '选择备份文件夹（里面要有 data.json）',
+      buttonLabel: '从这个文件夹导入',
+      properties: ['openDirectory'],
+    })
+    if (picked.canceled || !picked.filePaths[0]) return null
+    return dataStore.importFrom(DATA_ROOT, picked.filePaths[0])
+  })
+
+  ipcMain.handle('fp:backups', () => dataStore.listBackups(DATA_ROOT))
+
+  dbg(`data root = ${DATA_ROOT}`)
 }
 
 const PRODUCT_NAME = '旅行足迹'
@@ -252,6 +318,7 @@ if (!gotLock) {
     dbg('app ready')
     app.setName(PRODUCT_NAME)
     buildMenu()
+    registerIpc()
 
     let server
     try {

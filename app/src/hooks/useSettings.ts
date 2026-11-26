@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { translate, type LangId, type I18nKey } from '@/i18n';
+import { mirrorToDisk } from '@/lib/desktopBridge';
 import {
   loadWallpaperUrl,
   revokeMediaUrl,
@@ -9,6 +10,8 @@ import {
 } from '@/lib/mediaStore';
 
 const STORAGE_KEY = 'travel-footprints:settings:v1';
+/** 供备份/导入使用 */
+export const SETTINGS_STORAGE_KEY = STORAGE_KEY;
 const EVENT = 'travel-footprints:settings-change';
 
 export type BackgroundId = 'natgeo' | 'morandi' | 'paper' | 'ink' | 'dawn' | 'forest' | 'custom';
@@ -76,6 +79,8 @@ export function useSettings() {
     } catch {
       /* 忽略写入失败 */
     }
+    // 桌面版：设置也镜像到数据目录，换机器不用重新调一遍
+    mirrorToDisk({ settings: { ...settings } as unknown as Record<string, unknown> });
     if (settings.background === 'custom') void applyCustomWallpaper();
     window.dispatchEvent(new CustomEvent(EVENT));
   }, [settings]);

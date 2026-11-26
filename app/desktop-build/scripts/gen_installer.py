@@ -78,7 +78,7 @@ ans = MsgBox("是否同时删除你的足迹、随笔与照片？" & vbCrLf & vb
     "选择「是」：连同本机保存的全部数据一起删除。" & vbCrLf & _
     "选择「否」：保留数据，下次重新安装后仍能看到。", vbYesNo + vbQuestion, "卸载旅行足迹")
 If ans = vbYes Then
-    dataDir = ws.ExpandEnvironmentStrings("%APPDATA%") & "\travel-footprints-desktop"
+    dataDir = ws.ExpandEnvironmentStrings("%APPDATA%") & "\Footprint"
     If fso.FolderExists(dataDir) Then fso.DeleteFolder dataDir, True
 End If
 

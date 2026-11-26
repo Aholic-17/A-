@@ -1,8 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { TravelEntry } from '@/types/travel';
 import { initialTravels } from '@/data/travels';
+import { getBridge, mirrorToDisk } from '@/lib/desktopBridge';
 
-const STORAGE_KEY = 'travel-footprints:v1';
+/** localStorage 键名。导入备份时需要清掉它，让下次启动从磁盘回灌。 */
+export const TRAVELS_STORAGE_KEY = 'travel-footprints:v1';
+
+const STORAGE_KEY = TRAVELS_STORAGE_KEY;
 
 // 全局事件 - 让多个组件响应同一个数据变化
 const STORAGE_EVENT = 'travel-footprints:update';
@@ -41,6 +45,32 @@ export function useTravels() {
     lastSerializedRef.current = JSON.stringify(travels);
   }, []);
 
+  /**
+   * 桌面版回灌。
+   * 浏览器存储为空时（换了机器、清过缓存、或刚从备份导入），
+   * 从数据目录的 data.json 把足迹读回来，并回填 localStorage，
+   * 下次启动就又回到同步读取，不会闪。
+   */
+  const hydratedRef = useRef(false);
+  useEffect(() => {
+    if (hydratedRef.current) return;
+    hydratedRef.current = true;
+    const bridge = getBridge();
+    if (!bridge || travels.length > 0) return;
+    void bridge
+      .read()
+      .then((data) => {
+        const saved = Array.isArray(data?.travels) ? data.travels : [];
+        if (!saved.length) return;
+        lastSerializedRef.current = JSON.stringify(saved);
+        saveTravels(saved);
+        setTravels(saved);
+      })
+      .catch(() => {
+        /* 读不到就当空数据，不影响正常使用 */
+      });
+  }, [travels.length]);
+
   // 同步持久化 + emit - 必须在 action 里同步调用，不能依赖 useEffect 异步
   // （因为组件（如 AddTravel 弹窗）可能在 useEffect 运行前就 unmount）
   const persistAndEmit = useCallback((next: TravelEntry[]) => {
@@ -48,6 +78,8 @@ export function useTravels() {
     if (serialized === lastSerializedRef.current) return;
     lastSerializedRef.current = serialized;
     saveTravels(next);
+    // 桌面版：同时写一份到数据目录的 data.json（普通文件，可备份/可迁移）
+    mirrorToDisk({ travels: next });
     emitUpdate();
   }, []);
 

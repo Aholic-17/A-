@@ -38,6 +38,7 @@ export default function App() {
             t={t}
             onClearAll={resetTravels}
             entryCount={travels.length}
+            travels={travels}
           />
         )}
       </main>
